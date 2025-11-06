@@ -15,6 +15,7 @@ import Dashboard from './pages/Dashboard'
 import Lessons from './pages/Lessons'
 import LessonDetail from './pages/LessonDetail'
 import Quests from './pages/Quests'
+import QuestDetail from './pages/QuestDetail'
 import Badges from './pages/Badges'
 import Leaderboard from './pages/Leaderboard'
 import Admin from './pages/Admin'
@@ -52,6 +53,11 @@ function App() {
                 <Route path="/quests" element={
                   <ProtectedRoute>
                     <Quests />
+                  </ProtectedRoute>
+                } />
+                <Route path="/quests/:id" element={
+                  <ProtectedRoute>
+                    <QuestDetail />
                   </ProtectedRoute>
                 } />
                 <Route path="/badges" element={

@@ -1,14 +1,15 @@
 // AnalyticsService.java
 package com.gamified.learning.service;
 
-import com.gamified.learning.model.Progress;
 import com.gamified.learning.model.User;
+import com.gamified.learning.repository.LessonRepository;
 import com.gamified.learning.repository.ProgressRepository;
+import com.gamified.learning.repository.QuestRepository;
 import com.gamified.learning.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +19,14 @@ import java.util.Map;
 public class AnalyticsService {
     private final UserRepository userRepository;
     private final ProgressRepository progressRepository;
+    private final LessonRepository lessonRepository;
+    private final QuestRepository questRepository;
 
     public Long getDailyActiveUsers() {
         LocalDate today = LocalDate.now();
         return userRepository.findAll()
                 .stream()
-                .filter(user -> user.getLastActivity() != null && 
+                .filter(user -> user.getLastActivity() != null &&
                                user.getLastActivity().toLocalDate().equals(today))
                 .count();
     }
@@ -31,7 +34,7 @@ public class AnalyticsService {
     public Double getAverageStreak() {
         List<User> users = userRepository.findAll();
         return users.stream()
-                .mapToInt(User::getCurrentStreak)
+                .mapToInt(u -> u.getCurrentStreak() == null ? 0 : u.getCurrentStreak())
                 .average()
                 .orElse(0.0);
     }
@@ -39,12 +42,12 @@ public class AnalyticsService {
     public Long getTotalXPEarned() {
         return userRepository.findAll()
                 .stream()
-                .mapToLong(User::getTotalXP)
+                .mapToLong(u -> u.getTotalXP() == null ? 0 : u.getTotalXP())
                 .sum();
     }
 
     public Map<String, Object> getPopularLessons() {
-        // This would require a more complex query in a real implementation
+        // Placeholder; keep existing shape
         Map<String, Object> result = new HashMap<>();
         result.put("totalLessons", progressRepository.count());
         return result;
@@ -57,6 +60,11 @@ public class AnalyticsService {
         summary.setTotalXPEarned(getTotalXPEarned());
         summary.setTotalUsers(userRepository.count());
         summary.setPopularLessons(getPopularLessons());
+
+        // New required fields
+        summary.setStudentsCount(userRepository.countByRole("STUDENT"));
+        summary.setLessonsCount(lessonRepository.countByIsActiveTrue());
+        summary.setQuestsCount(questRepository.countByIsActiveTrue());
         return summary;
     }
 
@@ -67,7 +75,11 @@ public class AnalyticsService {
         private Long totalUsers;
         private Map<String, Object> popularLessons;
 
-        // Getters and setters
+        // New fields for admin dashboard cards
+        private Long studentsCount;
+        private Long lessonsCount;
+        private Long questsCount;
+
         public Long getDailyActiveUsers() { return dailyActiveUsers; }
         public void setDailyActiveUsers(Long dailyActiveUsers) { this.dailyActiveUsers = dailyActiveUsers; }
         public Double getAverageStreak() { return averageStreak; }
@@ -78,5 +90,11 @@ public class AnalyticsService {
         public void setTotalUsers(Long totalUsers) { this.totalUsers = totalUsers; }
         public Map<String, Object> getPopularLessons() { return popularLessons; }
         public void setPopularLessons(Map<String, Object> popularLessons) { this.popularLessons = popularLessons; }
+        public Long getStudentsCount() { return studentsCount; }
+        public void setStudentsCount(Long studentsCount) { this.studentsCount = studentsCount; }
+        public Long getLessonsCount() { return lessonsCount; }
+        public void setLessonsCount(Long lessonsCount) { this.lessonsCount = lessonsCount; }
+        public Long getQuestsCount() { return questsCount; }
+        public void setQuestsCount(Long questsCount) { this.questsCount = questsCount; }
     }
 }

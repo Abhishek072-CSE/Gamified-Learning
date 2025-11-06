@@ -53,12 +53,17 @@ public class QuestController {
 
     @PostMapping("/{id}/complete")
     public ResponseEntity<ApiResponse> completeQuest(@PathVariable("id") String questId,
-                                                     @RequestHeader("Authorization") String tokenHeader) {
+                                                     @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
         try {
-            if (tokenHeader == null || !tokenHeader.startsWith("Bearer ")) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Invalid authorization header"));
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            String username = null;
+            if (auth != null && auth.isAuthenticated()) {
+                username = auth.getName();
+            } else if (tokenHeader != null && tokenHeader.startsWith("Bearer ")) {
+                username = jwtService.extractUsername(tokenHeader.substring(7));
+            } else {
+                return ResponseEntity.status(401).body(ApiResponse.error("Not authenticated"));
             }
-            String username = jwtService.extractUsername(tokenHeader.substring(7));
             var user = (com.gamified.learning.model.User) userService.loadUserByUsername(username);
             var result = questService.completeQuest(user.getId(), questId);
             // Award badges related to quest completion
@@ -72,20 +77,23 @@ public class QuestController {
     @PostMapping("/{id}/submit-quiz")
     public ResponseEntity<ApiResponse> submitQuiz(@PathVariable("id") String questId,
                                                    @RequestBody List<Integer> answers,
-                                                   @RequestHeader("Authorization") String tokenHeader) {
+                                                   @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
         try {
-            if (tokenHeader == null || !tokenHeader.startsWith("Bearer ")) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Invalid authorization header"));
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            String username = null;
+            if (auth != null && auth.isAuthenticated()) {
+                username = auth.getName();
+            } else if (tokenHeader != null && tokenHeader.startsWith("Bearer ")) {
+                username = jwtService.extractUsername(tokenHeader.substring(7));
+            } else {
+                return ResponseEntity.status(401).body(ApiResponse.error("Not authenticated"));
             }
-            String username = jwtService.extractUsername(tokenHeader.substring(7));
             var user = (com.gamified.learning.model.User) userService.loadUserByUsername(username);
             var result = questService.validateQuizAndCompleteQuest(user.getId(), questId, answers);
-            
-            // If quest completed successfully, award badges
-            if (result.get("success") != null && (Boolean) result.get("success")) {
+            // Award badges only if completion succeeded
+            if (Boolean.TRUE.equals(result.get("success"))) {
                 badgeService.checkAndAwardBadges(user.getId(), "QUEST_COMPLETION");
             }
-            
             return ResponseEntity.ok(ApiResponse.success("Quiz submitted", result));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));

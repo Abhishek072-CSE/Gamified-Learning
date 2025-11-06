@@ -19,6 +19,7 @@ public class AdminController {
     private final QuestService questService;
     private final AnalyticsService analyticsService;
 
+    // Lessons CRUD
     @PostMapping("/lessons")
     public ResponseEntity<ApiResponse> createLesson(@RequestBody Lesson lesson) {
         try {
@@ -29,6 +30,27 @@ public class AdminController {
         }
     }
 
+    @PutMapping("/lessons/{id}")
+    public ResponseEntity<ApiResponse> updateLesson(@PathVariable String id, @RequestBody Lesson lesson) {
+        try {
+            Lesson updated = lessonService.updateLesson(id, lesson);
+            return ResponseEntity.ok(ApiResponse.success("Lesson updated successfully", updated));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/lessons/{id}")
+    public ResponseEntity<ApiResponse> deleteLesson(@PathVariable String id) {
+        try {
+            lessonService.deleteLesson(id);
+            return ResponseEntity.ok(ApiResponse.success("Lesson deleted successfully", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    // Quests CRUD
     @PostMapping("/quests")
     public ResponseEntity<ApiResponse> createQuest(@RequestBody Quest quest) {
         try {
@@ -39,6 +61,27 @@ public class AdminController {
         }
     }
 
+    @PutMapping("/quests/{id}")
+    public ResponseEntity<ApiResponse> updateQuest(@PathVariable String id, @RequestBody Quest quest) {
+        try {
+            Quest updated = questService.updateQuest(id, quest);
+            return ResponseEntity.ok(ApiResponse.success("Quest updated successfully", updated));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/quests/{id}")
+    public ResponseEntity<ApiResponse> deleteQuest(@PathVariable String id) {
+        try {
+            questService.deleteQuest(id);
+            return ResponseEntity.ok(ApiResponse.success("Quest deleted successfully", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    // Analytics
     @GetMapping("/analytics")
     public ResponseEntity<ApiResponse> getAnalytics() {
         try {

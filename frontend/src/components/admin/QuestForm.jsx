@@ -4,6 +4,13 @@ import { useApp } from '../../context/AppContext'
 import { questService } from '../../services'
 import LoadingSpinner from '../common/LoadingSpinner'
 
+const emptyQuestion = () => ({
+  questionText: '',
+  options: ['', '', '', ''],
+  correctAnswerIndex: 0,
+  explanation: ''
+})
+
 const QuestForm = ({ onSuccess, initialData }) => {
   const { showNotification } = useApp()
   const [loading, setLoading] = useState(false)
@@ -12,7 +19,8 @@ const QuestForm = ({ onSuccess, initialData }) => {
     description: initialData?.description || '',
     difficulty: initialData?.difficulty || 'EASY',
     xpReward: initialData?.xpReward || 500,
-    steps: initialData?.steps || [{ description: '', type: 'LESSON_COMPLETION', targetId: '' }]
+    steps: initialData?.steps || [{ description: '', type: 'LESSON_COMPLETION', targetId: '' }],
+    questions: initialData?.questions?.length ? initialData.questions : [emptyQuestion()]
   })
 
   const handleChange = (e) => {
@@ -40,6 +48,49 @@ const QuestForm = ({ onSuccess, initialData }) => {
     if (formData.steps.length > 1) {
       const updatedSteps = formData.steps.filter((_, i) => i !== index)
       setFormData(prev => ({ ...prev, steps: updatedSteps }))
+    }
+  }
+
+  // Questions handlers
+  const handleQuestionChange = (qIndex, field, value) => {
+    const updated = [...formData.questions]
+    updated[qIndex] = { ...updated[qIndex], [field]: value }
+    setFormData(prev => ({ ...prev, questions: updated }))
+  }
+
+  const handleOptionChange = (qIndex, oIndex, value) => {
+    const updated = [...formData.questions]
+    const opts = [...updated[qIndex].options]
+    opts[oIndex] = value
+    updated[qIndex].options = opts
+    setFormData(prev => ({ ...prev, questions: updated }))
+  }
+
+  const addQuestion = () => {
+    setFormData(prev => ({ ...prev, questions: [...prev.questions, emptyQuestion()] }))
+  }
+
+  const removeQuestion = (qIndex) => {
+    if (formData.questions.length > 1) {
+      setFormData(prev => ({ ...prev, questions: prev.questions.filter((_, i) => i !== qIndex) }))
+    }
+  }
+
+  const addOption = (qIndex) => {
+    const updated = [...formData.questions]
+    updated[qIndex].options = [...updated[qIndex].options, '']
+    setFormData(prev => ({ ...prev, questions: updated }))
+  }
+
+  const removeOption = (qIndex, oIndex) => {
+    const updated = [...formData.questions]
+    if (updated[qIndex].options.length > 2) {
+      updated[qIndex].options = updated[qIndex].options.filter((_, i) => i !== oIndex)
+      // Adjust correctAnswerIndex if needed
+      if (updated[qIndex].correctAnswerIndex >= updated[qIndex].options.length) {
+        updated[qIndex].correctAnswerIndex = 0
+      }
+      setFormData(prev => ({ ...prev, questions: updated }))
     }
   }
 
@@ -198,6 +249,82 @@ const QuestForm = ({ onSuccess, initialData }) => {
                   🗑️
                 </button>
               )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Quiz Questions */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <label className="block text-sm font-medium text-gray-700">
+            MCQ Questions
+          </label>
+          <button
+            type="button"
+            onClick={addQuestion}
+            className="text-sm text-primary-600 hover:text-primary-700"
+          >
+            + Add Question
+          </button>
+        </div>
+
+        <div className="space-y-6">
+          {formData.questions.map((q, qIndex) => (
+            <div key={qIndex} className="p-4 border rounded-lg">
+              <div className="flex justify-between items-start">
+                <div className="flex-1 mr-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Question {qIndex + 1}</label>
+                  <input
+                    type="text"
+                    value={q.questionText}
+                    onChange={(e) => handleQuestionChange(qIndex, 'questionText', e.target.value)}
+                    className="input-field"
+                    placeholder="Enter question text"
+                    required
+                  />
+                </div>
+                {formData.questions.length > 1 && (
+                  <button type="button" onClick={() => removeQuestion(qIndex)} className="text-red-600 hover:text-red-700 p-2">🗑️</button>
+                )}
+              </div>
+
+              <div className="mt-4 space-y-2">
+                <label className="block text-sm font-medium text-gray-700">Options</label>
+                {q.options.map((opt, oIndex) => (
+                  <div key={oIndex} className="flex items-center space-x-3">
+                    <input
+                      type="radio"
+                      name={`correct-${qIndex}`}
+                      checked={q.correctAnswerIndex === oIndex}
+                      onChange={() => handleQuestionChange(qIndex, 'correctAnswerIndex', oIndex)}
+                    />
+                    <input
+                      type="text"
+                      value={opt}
+                      onChange={(e) => handleOptionChange(qIndex, oIndex, e.target.value)}
+                      className="input-field flex-1"
+                      placeholder={`Option ${oIndex + 1}`}
+                      required
+                    />
+                    {q.options.length > 2 && (
+                      <button type="button" onClick={() => removeOption(qIndex, oIndex)} className="text-red-600 hover:text-red-700 p-2">✖</button>
+                    )}
+                  </div>
+                ))}
+                <button type="button" onClick={() => addOption(qIndex)} className="text-sm text-primary-600 hover:text-primary-700">+ Add Option</button>
+              </div>
+
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Explanation (optional)</label>
+                <input
+                  type="text"
+                  value={q.explanation}
+                  onChange={(e) => handleQuestionChange(qIndex, 'explanation', e.target.value)}
+                  className="input-field"
+                  placeholder="Add answer explanation"
+                />
+              </div>
             </div>
           ))}
         </div>

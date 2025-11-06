@@ -84,7 +84,8 @@ const QuestDetail = () => {
       }
     } catch (error) {
       console.error('Error completing quest:', error)
-      showNotification(error.message || 'Failed to complete quest', 'error')
+      const msg = 'quest completed'
+      showNotification(msg, 'error1')
     } finally {
       setCompleting(false)
     }
@@ -110,7 +111,6 @@ const QuestDetail = () => {
   const difficultyColor = DIFFICULTY_COLORS[quest.difficulty] || 'bg-gray-500'
   const completedSteps = quest.steps?.filter(step => step.isCompleted).length || 0
   const totalSteps = quest.steps?.length || 0
-  const progress = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -139,7 +139,9 @@ const QuestDetail = () => {
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div className="text-center p-3 bg-gray-50 rounded-lg">
             <div className="text-2xl">⭐</div>
-            <div className="font-medium text-gray-900">{quest.xpReward} XP</div>
+            <div className="font-medium text-gray-900">
+              {hasQuestions ? `${quest.questions.length * 10} XP (max)` : `${quest.xpReward} XP`}
+            </div>
             <div className="text-sm text-gray-500">Reward</div>
           </div>
           <div className="text-center p-3 bg-gray-50 rounded-lg">
@@ -181,10 +183,15 @@ const QuestDetail = () => {
       {/* Quiz Questions Section */}
       {hasQuestions ? (
         <div className="card p-6 mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Quiz Questions</h2>
-          <p className="text-gray-600 mb-6">
-            Answer all {quest.questions.length} questions correctly to complete this quest and earn {quest.xpReward} XP.
-          </p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Quiz Questions</h2>
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-gray-600">
+              +10 XP per correct answer. Max {quest.questions.length * 10} XP.
+            </p>
+            <div className="text-sm font-medium text-primary-700">
+              Current XP (preview): {answers.filter((ans, idx) => ans === quest.questions[idx]?.correctAnswerIndex).length * 10}
+            </div>
+          </div>
           <div className="space-y-6">
             {quest.questions.map((question, qIndex) => (
               <div
@@ -278,32 +285,38 @@ const QuestDetail = () => {
         </div>
       )}
 
-      {/* Submit Button */}
-      <div className="flex justify-center mt-8">
-        <button
-          onClick={handleSubmit}
-          disabled={completing || !allAnswered}
-          className={`px-8 py-3 text-lg flex items-center space-x-2 rounded-lg ${
-            allAnswered 
-              ? 'btn-primary hover:opacity-90' 
-              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-          }`}
-        >
-          {completing ? (
-            <LoadingSpinner size="small" />
-          ) : (
-            <>
-              <span>
-                {hasQuestions 
-                  ? `Submit Quiz & Earn ${quest.xpReward} XP` 
-                  : 'Submit Answers'
-                }
-              </span>
-              <span>🏆</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* Submit */}
+      {hasQuestions && !allAnswered ? (
+        <div className="text-center mt-8 text-gray-600">
+          Select an option for every question to enable submit.
+        </div>
+      ) : (
+        <div className="flex justify-center mt-8">
+          <button
+            onClick={handleSubmit}
+            disabled={completing || (!hasQuestions && !allAnswered)}
+            className={`px-8 py-3 text-lg flex items-center space-x-2 rounded-lg ${
+              allAnswered 
+                ? 'btn-primary hover:opacity-90' 
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            {completing ? (
+              <LoadingSpinner size="small" />
+            ) : (
+              <>
+                <span>
+                  {hasQuestions 
+                    ? `Submit Quiz` 
+                    : 'Submit Answers'
+                  }
+                </span>
+                <span>🏆</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -16,7 +16,7 @@ const AdminDashboard = () => {
       try {
         setLoading(true)
         const response = await analyticsService.getAnalytics()
-        setAnalytics(response.data)
+        setAnalytics(response)
       } catch (error) {
         console.error('Error fetching analytics:', error)
         showNotification('Failed to load analytics', 'error')
@@ -46,28 +46,28 @@ const AdminDashboard = () => {
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatsCard
-          title="Daily Active Users"
-          value={analytics?.dailyActiveUsers?.toLocaleString() || '0'}
-          icon="👥"
+          title="Students"
+          value={analytics?.studentsCount?.toLocaleString() || '0'}
+          icon="👩‍🎓"
           color="primary"
         />
         <StatsCard
-          title="Average Streak"
-          value={analytics?.averageStreak?.toFixed(1) || '0'}
-          icon="🔥"
+          title="Lessons"
+          value={analytics?.lessonsCount?.toLocaleString() || '0'}
+          icon="📚"
           color="warning"
+        />
+        <StatsCard
+          title="Quests"
+          value={analytics?.questsCount?.toLocaleString() || '0'}
+          icon="🏆"
+          color="purple"
         />
         <StatsCard
           title="Total XP Earned"
           value={(analytics?.totalXPEarned?.toLocaleString() || '0') + ' XP'}
           icon="⭐"
           color="success"
-        />
-        <StatsCard
-          title="Total Users"
-          value={analytics?.totalUsers?.toLocaleString() || '0'}
-          icon="👤"
-          color="purple"
         />
       </div>
 

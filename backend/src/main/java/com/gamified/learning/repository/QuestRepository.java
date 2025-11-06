@@ -10,4 +10,6 @@ import java.util.List;
 public interface QuestRepository extends MongoRepository<Quest, String> {
     List<Quest> findByIsActiveTrue();
     List<Quest> findByDifficultyAndIsActiveTrue(String difficulty);
+
+    Long countByIsActiveTrue();
 }

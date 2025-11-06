@@ -55,53 +55,72 @@ public class QuestService {
 
     public Map<String, Object> validateQuizAndCompleteQuest(String userId, String questId, List<Integer> answers) {
         Quest quest = getQuestById(questId);
-        
-        // Validate that the quest has questions
+
+        // Validate quiz presence
         if (quest.getQuestions() == null || quest.getQuestions().isEmpty()) {
-            throw new RuntimeException("Quest has no quiz questions");
-        }
-        
-        // Validate that all questions are answered
-        if (answers == null || answers.size() != quest.getQuestions().size()) {
-            throw new RuntimeException("All questions must be answered");
-        }
-        
-        // Check if all answers are correct
-        boolean allCorrect = true;
-        for (int i = 0; i < quest.getQuestions().size(); i++) {
-            if (!answers.get(i).equals(quest.getQuestions().get(i).getCorrectAnswerIndex())) {
-                allCorrect = false;
-                break;
-            }
-        }
-        
-        if (!allCorrect) {
             Map<String, Object> result = new HashMap<>();
             result.put("success", false);
-            result.put("message", "Not all answers are correct. Please review and try again.");
+            result.put("message", "Quest has no quiz questions");
             return result;
         }
-        
-        // If all answers correct, complete the quest
-        return completeQuest(userId, questId);
+        // Validate all questions are answered
+        if (answers == null || answers.size() != quest.getQuestions().size()) {
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", false);
+            result.put("message", "All questions must be answered");
+            return result;
+        }
+        // Prevent duplicate completion
+        if (questProgressRepository.existsByUserIdAndQuestId(userId, questId)) {
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", false);
+            result.put("message", "Quest already completed");
+            return result;
+        }
+
+        int correctCount = 0;
+        for (int i = 0; i < quest.getQuestions().size(); i++) {
+            Integer correctIdx = quest.getQuestions().get(i).getCorrectAnswerIndex();
+            Integer given = answers.get(i);
+            if (correctIdx != null && correctIdx.equals(given)) {
+                correctCount++;
+            }
+        }
+        boolean allCorrect = (correctCount == quest.getQuestions().size());
+        int xpAwarded = allCorrect
+                ? (quest.getXpReward() == null ? quest.getQuestions().size() * 10 : quest.getXpReward())
+                : correctCount * 10; // +10 per correct when not all correct
+
+        // Persist quest completion and award XP
+        Map<String, Object> result = completeQuestWithXp(userId, questId, xpAwarded, correctCount, quest.getQuestions().size());
+        result.put("allCorrect", allCorrect);
+        return result;
     }
     
     public Map<String, Object> completeQuest(String userId, String questId) {
+        Quest quest = getQuestById(questId);
+        int reward = quest.getXpReward() != null ? quest.getXpReward() : 0;
+        return completeQuestWithXp(userId, questId, reward, null, null);
+    }
+
+    private Map<String, Object> completeQuestWithXp(String userId, String questId, int xpAwarded,
+                                                    Integer correctCount, Integer totalQuestions) {
         Quest quest = getQuestById(questId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (questProgressRepository.existsByUserIdAndQuestId(userId, questId)) {
-            throw new RuntimeException("Quest already completed");
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", false);
+            result.put("message", "Quest already completed");
+            return result;
         }
-
-        int reward = quest.getXpReward() != null ? quest.getXpReward() : 0;
 
         // Record quest completion
         QuestProgress qp = new QuestProgress();
         qp.setUserId(userId);
         qp.setQuestId(questId);
-        qp.setXpEarned(reward);
+        qp.setXpEarned(xpAwarded);
         questProgressRepository.save(qp);
 
         // Update user XP and daily XP
@@ -110,8 +129,8 @@ public class QuestService {
             user.setXpEarnedToday(0);
             user.setLastXpReset(LocalDateTime.now());
         }
-        user.setTotalXP(user.getTotalXP() + reward);
-        user.setXpEarnedToday(user.getXpEarnedToday() + reward);
+        user.setTotalXP((user.getTotalXP() == null ? 0 : user.getTotalXP()) + xpAwarded);
+        user.setXpEarnedToday((user.getXpEarnedToday() == null ? 0 : user.getXpEarnedToday()) + xpAwarded);
         user.setLastActivity(LocalDateTime.now());
         if (user.getCurrentStreak() == null || user.getCurrentStreak() == 0) {
             user.setCurrentStreak(1);
@@ -124,7 +143,9 @@ public class QuestService {
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
         result.put("questId", questId);
-        result.put("xpAwarded", reward);
+        result.put("xpAwarded", xpAwarded);
+        if (correctCount != null) result.put("correctCount", correctCount);
+        if (totalQuestions != null) result.put("totalQuestions", totalQuestions);
         result.put("totalXP", user.getTotalXP());
         return result;
     }
